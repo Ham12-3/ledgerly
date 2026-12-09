@@ -1,0 +1,48 @@
+"""Shared fixtures. Mocked mode (default) never calls a real LLM provider."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+os.environ.setdefault("LEDGERLY_FULL_RAILS", "0")
+
+from app.mock_llm import RulesLLM  # noqa: E402
+from app.rails import build_rails, run_turn  # noqa: E402
+
+DEFAULT_CUSTOMER = "C001"
+
+
+@pytest.fixture(scope="session")
+def mock_llm() -> RulesLLM:
+    return RulesLLM()
+
+
+@pytest.fixture(scope="session")
+def rails(mock_llm):
+    """The real config with the rule-based mock LLM injected."""
+    return build_rails(llm=mock_llm)
+
+
+class Conversation:
+    """Multi-turn helper: keeps history and returns each TurnResult."""
+
+    def __init__(self, rails, customer_id: str = DEFAULT_CUSTOMER):
+        self.rails = rails
+        self.customer_id = customer_id
+        self.history: list[dict] = []
+
+    async def say(self, text: str):
+        self.history.append({"role": "user", "content": text})
+        result = await run_turn(self.rails, list(self.history), self.customer_id)
+        self.history.append({"role": "assistant", "content": result.reply})
+        return result
+
+
+@pytest.fixture
+def conversation(rails):
+    def _make(customer_id: str = DEFAULT_CUSTOMER) -> Conversation:
+        return Conversation(rails, customer_id)
+
+    return _make

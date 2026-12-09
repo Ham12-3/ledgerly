@@ -1,0 +1,3 @@
+# prompts.yml: short, banking-specific prompts for the self-check rails.
+# Prompts for intent and bot-message generation use the NeMo Guardrails defaults.
+prompts: []

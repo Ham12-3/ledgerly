@@ -1,0 +1,38 @@
+# main.co: greeting and "what can you help with?" flows.
+# Both replies are fixed messages, so no LLM is used to write them.
+
+define user express greeting
+  "hello"
+  "hi"
+  "hiya"
+  "hey there"
+  "good morning"
+  "alright?"
+  "helo"
+  "hi, is anyone there?"
+  "evening"
+
+define bot express greeting
+  "Hello! I'm Ledgerly Assist. I can help with Ledgerly's products, fees and policies, and with your account. What can I do for you?"
+
+define user ask what can you help with
+  "what can you help me with?"
+  "what can you do?"
+  "what are you able to help with"
+  "how can you help"
+  "what do you do"
+  "what sort of things can i ask you"
+  "wot can u do"
+  "what can i use this chat for?"
+  "what are my options here"
+
+define bot explain capabilities
+  "I can answer questions about Ledgerly's accounts, fees and policies, check your balance, show your recent transactions, freeze or unfreeze your card, and open a support ticket. What would you like to do?"
+
+define flow greeting
+  user express greeting
+  bot express greeting
+
+define flow capabilities
+  user ask what can you help with
+  bot explain capabilities
