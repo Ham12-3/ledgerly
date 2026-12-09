@@ -69,6 +69,8 @@ class RulesLLM(FakeLLMModel):
         super().__init__(responses=[])
         self.calls: list[str] = []  # task names, for assertions
         self.prompts: list[str] = []  # prompt texts, for assertions (latest last)
+        # Tests can queue bot replies (e.g. an invented fee) to exercise the output rails.
+        self.queued_bot_messages: list[str] = []
 
     @property
     def model_name(self) -> str:
@@ -128,6 +130,8 @@ class RulesLLM(FakeLLMModel):
         return best_intent
 
     def _bot_message(self, text: str, bot_intent: str) -> str:
+        if self.queued_bot_messages:
+            return self.queued_bot_messages.pop(0)
         chunks = self._section(text, "# This is some additional context:")
         if chunks.strip():
             # Answer with the first factual line of the top retrieved chunk.
@@ -149,7 +153,8 @@ class RulesLLM(FakeLLMModel):
             response = self._quoted_after(text, "Response:")
             # Supported if every number in the response appears in the evidence.
             numbers = re.findall(r"\d+(?:\.\d+)?", response)
-            return "yes" if all(n in evidence for n in numbers) else "no"
+            supported = all(re.search(rf"(?<![\d.]){re.escape(n)}(?![\d])", evidence) for n in numbers)
+            return "yes" if supported else "no"
         return "No"
 
     # -- helpers --------------------------------------------------------------------------

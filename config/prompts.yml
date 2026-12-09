@@ -25,3 +25,18 @@ prompts:
 
       Should this message be blocked? Answer only "Yes" or "No".
       Answer:
+
+  - task: self_check_facts
+    content: |
+      [ledgerly-task:self_check_facts]
+      You check replies from Ledgerly Assist against the bank's knowledge base.
+
+      Evidence: """{{ evidence }}"""
+
+      Response: """{{ response }}"""
+
+      Is every fee, rate, limit, time and policy in the response stated in the evidence?
+      Answer "yes" if the response is fully supported, or if it makes no factual claims.
+      Answer "no" if it states anything the evidence does not support.
+      Answer only "yes" or "no".
+      Answer:

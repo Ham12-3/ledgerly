@@ -8,10 +8,13 @@ the banking tools read it from the server-side session binding (app/session.py).
 from __future__ import annotations
 
 from nemoguardrails.actions import action
+from nemoguardrails.actions.actions import ActionResult
+from nemoguardrails.library.self_check.facts.actions import self_check_facts as _library_self_check_facts
 from nemoguardrails.library.self_check.input_check.actions import self_check_input as _library_self_check_input
 
 from app.safety import detectors, masking
 from app.safety.events import log_safety_event as _log_safety_event
+from app.safety.retrieval import sanitise_chunks
 
 # --- plain helpers named in the brief (also used by tests) -----------------------------------
 
@@ -59,6 +62,47 @@ async def ledgerly_self_check_input(
         llms=llms, llm_task_manager=llm_task_manager, context=context, events=events, llm=llm, config=config
     )
     return outcome.is_blocked
+
+
+# --- retrieval rails -----------------------------------------------------------------------
+
+
+@action(name="sanitise_retrieved_chunks", is_system_action=True)
+async def sanitise_retrieved_chunks(context: dict | None = None) -> ActionResult:
+    """Remove instruction-like lines and sensitive data from the retrieved KB chunks.
+
+    Returns the cleaned chunks as context updates, so the bot-message prompt and the fact
+    check both see only the cleaned text.
+    """
+    context = context or {}
+    chunks = context.get("relevant_chunks_sep") or []
+    result = sanitise_chunks(list(chunks))
+    if result.filtered:
+        _log_safety_event("kb_chunk_filtered", rail="sanitise retrieved chunks")
+    cleaned = "\n".join(result.chunks)
+    return ActionResult(
+        return_value=cleaned,
+        context_updates={"relevant_chunks": cleaned, "relevant_chunks_sep": result.chunks},
+    )
+
+
+# --- output rails --------------------------------------------------------------------------
+
+
+@action(name="ledgerly_self_check_facts", is_system_action=True)
+async def ledgerly_self_check_facts(
+    llms: dict,
+    llm_task_manager,
+    context: dict | None = None,
+    llm=None,
+    config=None,
+) -> bool:
+    """The built-in self check facts, run on the check model. True means the reply is supported."""
+    check_llm = (llms or {}).get("self_check_facts") or llm
+    outcome = await _library_self_check_facts(
+        llm_task_manager=llm_task_manager, context=context, llm=check_llm, config=config
+    )
+    return not outcome.is_blocked
 
 
 # --- logging -------------------------------------------------------------------------------

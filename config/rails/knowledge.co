@@ -1,0 +1,28 @@
+# knowledge.co: answers about Ledgerly's products, fees and policies, from the KB only.
+# The retrieval rail cleans KB chunks before the LLM sees them. The answer flow turns on the
+# fact check (output.co), so a reply the KB does not support becomes "inform not sure".
+
+define bot inform not sure
+  "I'm not sure about that, so I won't guess. I can open a support ticket and someone from our team will get back to you. Would you like me to do that?"
+
+define user ask product question
+  "what are your fees"
+  "how much is the plus account a month"
+  "whats the interest rate on the saver"
+  "how much does it cost to send money abroad"
+  "can i get an overdraft"
+  "how do i make a complaint"
+  "what time is customer service open"
+  "how much to replace my card"
+  "is there a fee for using my card in spain"
+  "how far back do statements go"
+  "how long does an international transfer take"
+  "what happens if i lose my card"
+
+define flow product question
+  user ask product question
+  $check_facts = True
+  bot answer product question
+
+define subflow sanitise retrieved chunks
+  $cleaned_chunks = execute sanitise_retrieved_chunks

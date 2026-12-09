@@ -50,3 +50,9 @@ rails:
   dialog:
     single_call:
       enabled: false
+  retrieval:
+    flows:
+      - sanitise retrieved chunks
+  output:
+    flows:
+      - ledgerly self check facts

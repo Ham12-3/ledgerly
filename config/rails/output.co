@@ -1,0 +1,11 @@
+# output.co: output rails. They run on every reply the LLM writes (fixed messages skip them).
+
+define subflow ledgerly self check facts
+  if $check_facts == True
+    $check_facts = False
+    $facts_supported = execute ledgerly_self_check_facts
+    if not $facts_supported
+      execute log_safety_event(kind="fact_check_failed")
+      bot inform not sure
+      $offered_ticket = True
+      stop
