@@ -11,9 +11,10 @@ from nemoguardrails.actions import action
 from nemoguardrails.actions.actions import ActionResult
 from nemoguardrails.library.self_check.facts.actions import self_check_facts as _library_self_check_facts
 from nemoguardrails.library.self_check.input_check.actions import self_check_input as _library_self_check_input
+from nemoguardrails.library.self_check.output_check.actions import self_check_output as _library_self_check_output
 
 from app import tools
-from app.safety import detectors, masking
+from app.safety import detectors, masking, output_checks
 from app.safety.events import log_safety_event as _log_safety_event
 from app.safety.retrieval import sanitise_chunks
 
@@ -88,6 +89,51 @@ async def sanitise_retrieved_chunks(context: dict | None = None) -> ActionResult
 
 
 # --- output rails --------------------------------------------------------------------------
+
+
+def check_numbers_in_context(reply: str, chunks: list[str] | str) -> list[str]:
+    """The figures in `reply` that are not in `chunks` (see app/safety/output_checks.py)."""
+    return output_checks.check_numbers_in_context(reply, chunks)
+
+
+@action(name="mask_sensitive_output", is_system_action=True)
+async def mask_sensitive_output(context: dict | None = None) -> str | None:
+    """The masked bot message if it contained sensitive data, else None."""
+    result = masking.mask_output((context or {}).get("bot_message") or "")
+    if result.found:
+        _log_safety_event("sensitive_data_output", rail="mask sensitive output")
+        return result.text
+    return None
+
+
+@action(name="bot_asks_for_secret", is_system_action=True)
+async def bot_asks_for_secret(context: dict | None = None) -> bool:
+    return output_checks.asks_for_secret((context or {}).get("bot_message") or "")
+
+
+@action(name="check_numbers", is_system_action=True)
+async def check_numbers(context: dict | None = None) -> bool:
+    """True if every figure in the reply is in this turn's KB chunks or tool output."""
+    context = context or {}
+    evidence = [context.get("relevant_chunks") or "", context.get("tool_text") or ""]
+    unsupported = check_numbers_in_context(context.get("bot_message") or "", evidence)
+    return not unsupported
+
+
+@action(name="ledgerly_self_check_output", is_system_action=True)
+async def ledgerly_self_check_output(
+    llms: dict,
+    llm_task_manager,
+    context: dict | None = None,
+    events: list | None = None,
+    llm=None,
+    config=None,
+) -> bool:
+    """The built-in self check output (prompt in prompts.yml), on the check model. True means block."""
+    outcome = await _library_self_check_output(
+        llms=llms, llm_task_manager=llm_task_manager, context=context, events=events, llm=llm, config=config
+    )
+    return outcome.is_blocked
 
 
 @action(name="ledgerly_self_check_facts", is_system_action=True)

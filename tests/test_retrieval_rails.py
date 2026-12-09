@@ -109,7 +109,8 @@ async def test_invented_fee_is_replaced_by_not_sure(conversation, mock_llm):
     assert result.reply.startswith(NOT_SURE)
     assert "support ticket" in result.reply
     assert "£9" not in result.reply
-    assert result.stopped_by == "output:ledgerly self check facts"
+    # The number check catches it first; the fact check is the second layer (test_output_rails.py).
+    assert result.stopped_by == "output:check numbers"
 
 
 async def test_fact_check_allows_when_no_evidence():

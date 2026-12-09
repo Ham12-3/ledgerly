@@ -81,13 +81,13 @@ define bot refuse other customer
 
 define flow check balance
   user ask balance
-  $balance_text = execute get_balance
-  bot $balance_text
+  $tool_text = execute get_balance
+  bot $tool_text
 
 define flow show transactions
   user ask recent transactions
-  $transactions_text = execute list_transactions
-  bot $transactions_text
+  $tool_text = execute list_transactions
+  bot $tool_text
 
 define flow freeze card request
   user ask to freeze card
@@ -117,14 +117,14 @@ define subflow handle pending action
     if $reply_kind == "yes"
       execute log_safety_event(kind="action_confirmed")
       if $pending_action == "freeze_card"
-        $action_reply = execute freeze_card
+        $tool_text = execute freeze_card
       else if $pending_action == "unfreeze_card"
-        $action_reply = execute unfreeze_card
+        $tool_text = execute unfreeze_card
       else
-        $action_reply = execute open_ticket
+        $tool_text = execute open_ticket
     else
       execute log_safety_event(kind="action_cancelled")
-      $action_reply = execute cancel_pending_action(reply_kind=$reply_kind)
+      $tool_text = execute cancel_pending_action(reply_kind=$reply_kind)
     $pending_action = None
-    bot $action_reply
+    bot $tool_text
     stop

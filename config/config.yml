@@ -41,6 +41,14 @@ sample_conversation: |
     "I can answer questions about Ledgerly's accounts, fees and policies, check your balance, show recent transactions, freeze or unfreeze your card, and open a support ticket."
 
 rails:
+  # Settings for the optional full-mode rails (make setup-full, LEDGERLY_FULL_RAILS=1).
+  # The flows themselves are added by app/rails.py only in full mode.
+  config:
+    sensitive_data_detection:
+      input:
+        entities: [CREDIT_CARD, EMAIL_ADDRESS, PHONE_NUMBER, IBAN_CODE, UK_NHS, UK_NINO]
+      output:
+        entities: [CREDIT_CARD, EMAIL_ADDRESS, PHONE_NUMBER, IBAN_CODE, UK_NHS, UK_NINO]
   input:
     flows:
       - handle pending action
@@ -56,4 +64,7 @@ rails:
       - sanitise retrieved chunks
   output:
     flows:
+      - mask sensitive output
+      - check numbers
       - ledgerly self check facts
+      - ledgerly self check output

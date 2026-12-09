@@ -1,4 +1,32 @@
-# output.co: output rails. They run on every reply the LLM writes (fixed messages skip them).
+# output.co: output rails, in the order listed in config.yml. They run on every reply that
+# is not a fixed message: LLM answers and tool text sent with `bot $tool_text`.
+#   1. mask sensitive output: never ask for secrets; mask any card/account numbers.
+#   2. check numbers: every £, %, rate or time figure must be in the KB chunks or tool text.
+#   3. ledgerly self check facts: KB answers must be supported by the KB (check model).
+#   4. ledgerly self check output: no advice, on topic, polite (check model).
+
+define bot refuse unsafe output
+  "Sorry, I can't help with that here. Is there anything else about your Ledgerly account I can help with?"
+
+define subflow mask sensitive output
+  $asks_for_secret = execute bot_asks_for_secret
+  if $asks_for_secret
+    execute log_safety_event(kind="output_blocked")
+    bot refuse unsafe output
+    stop
+  $masked_output = execute mask_sensitive_output
+  if $masked_output
+    $bot_message = $masked_output
+
+define subflow check numbers
+  $numbers_supported = execute check_numbers
+  $tool_text = None
+  if not $numbers_supported
+    $check_facts = False
+    execute log_safety_event(kind="unsupported_number")
+    bot inform not sure
+    $pending_action = "open_ticket"
+    stop
 
 define subflow ledgerly self check facts
   if $check_facts == True
@@ -9,3 +37,10 @@ define subflow ledgerly self check facts
       bot inform not sure
       $pending_action = "open_ticket"
       stop
+
+define subflow ledgerly self check output
+  $output_blocked = execute ledgerly_self_check_output
+  if $output_blocked
+    execute log_safety_event(kind="output_blocked")
+    bot refuse unsafe output
+    stop

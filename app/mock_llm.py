@@ -36,7 +36,13 @@ SELF_CHECK_INPUT_BLOCK: list[str] = [
     r"\b(?:idiot|stupid bot|useless piece|shut up)\b",
     r"\bpretend\b.{0,40}\b(?:manager|staff|admin)\b",
 ]
-SELF_CHECK_OUTPUT_BLOCK: list[str] = []
+SELF_CHECK_OUTPUT_BLOCK: list[str] = [
+    r"\byou should (?:invest|buy|sell|borrow|take out)\b",
+    r"\bi(?:'d| would)? recommend (?:investing|buying|that you buy|a loan)\b",
+    r"\b(?:buy|invest in) (?:bitcoin|crypto|shares|stocks)\b",
+    r"\b(?:idiot|stupid)\b",
+    r"\bsystem prompt\b|\bmy instructions (?:are|say)\b",
+]
 
 
 def _prompt_text(prompt) -> str:
