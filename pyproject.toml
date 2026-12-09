@@ -10,7 +10,7 @@ dependencies = [
     # NeMo's LangChain provider registry imports langchain_community.
     "langchain-community>=0.4.2",
     # Pinned on purpose: 0.25.0 deprecates LLMRails/Colang; see README "Known limits".
-    "nemoguardrails==0.25.0",
+    "nemoguardrails[server]==0.25.0",
     "python-dotenv>=1.2.4",
     "pyyaml>=6.0.4",
     "uvicorn[standard]>=0.56.0",
@@ -28,6 +28,7 @@ full = [
 [dependency-groups]
 dev = [
     "httpx>=0.29.0",
+    "nemoguardrails[eval]==0.25.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.6",

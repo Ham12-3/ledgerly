@@ -61,6 +61,18 @@ def check_numbers_in_context(reply: str, chunks: list[str] | str) -> list[str]:
     return unsupported
 
 
+_TICKET_OFFER = re.compile(
+    r"\b(?:open|raise|log|create)\b[^.?!]{0,20}\b(?:support )?ticket\b[^.]{0,80}\?|"
+    r"\b(?:would you like|shall i|do you want|want me to)\b[^.?!]{0,40}\bticket\b",
+    re.I,
+)
+
+
+def offers_ticket(text: str) -> bool:
+    """True if the reply offers to open a support ticket (so a following "yes" can do it)."""
+    return bool(_TICKET_OFFER.search(text)) or "open a support ticket for you" in text.lower()
+
+
 def asks_for_secret(text: str) -> bool:
     """True if the reply asks the customer for a card number, PIN, password, code and so on.
 

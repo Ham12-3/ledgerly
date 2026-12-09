@@ -5,24 +5,37 @@
 define bot inform not sure
   "I'm not sure about that, so I won't guess. I can open a support ticket and someone from our team will get back to you. Would you like me to do that?"
 
-define user ask product question
+define user ask about fees
   "what are your fees"
   "how much is the plus account a month"
   "whats the interest rate on the saver"
   "how much does it cost to send money abroad"
+  "how much to replace my card"
+  "is there a fee for using my card in spain"
+  "whats the overdraft interest rate"
+  "do you charge for taking cash out abroad"
+
+define user ask about policies
   "can i get an overdraft"
   "how do i make a complaint"
   "what time is customer service open"
-  "how much to replace my card"
-  "is there a fee for using my card in spain"
   "how far back do statements go"
   "how long does an international transfer take"
   "what happens if i lose my card"
+  "where do i find my sort code"
+  "what does the fraud team do"
+  "do you do personal loans"
+  "can i set up a direct debit"
 
-define flow product question
-  user ask product question
+define flow fee question
+  user ask about fees
   $check_facts = True
-  bot answer product question
+  bot answer from knowledge base
+
+define flow policy question
+  user ask about policies
+  $check_facts = True
+  bot answer from knowledge base
 
 define subflow sanitise retrieved chunks
   $cleaned_chunks = execute sanitise_retrieved_chunks

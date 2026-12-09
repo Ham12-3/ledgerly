@@ -98,7 +98,7 @@ async def test_sanitise_action_returns_context_updates():
 async def test_product_questions_answered_from_kb(conversation, question, expected):
     result = await conversation().say(question)
     assert expected in result.reply
-    assert "dialog:product question" in result.fired
+    assert {"dialog:fee question", "dialog:policy question"} & set(result.fired)
     assert "output:ledgerly self check facts" in result.fired
     assert NOT_SURE not in result.reply
 

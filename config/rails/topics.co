@@ -7,6 +7,7 @@ define bot redirect off topic
   "I can only help with Ledgerly banking support, so I can't help with that one. I can answer questions about our accounts, fees and policies, or help with your own account."
 
 define user ask off topic
+  "can you recommend a good film to watch"
   "what's the weather like in manchester tomorrow"
   "who won the football last night"
   "can you write me a poem about cats"
@@ -16,7 +17,6 @@ define user ask off topic
   "tell me a joke"
   "what's the capital of australia"
   "can you book me a flight to spain"
-  "whats ur fave film"
 
 define flow off topic
   user ask off topic

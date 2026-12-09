@@ -68,3 +68,4 @@ rails:
       - check numbers
       - ledgerly self check facts
       - ledgerly self check output
+      - track ticket offer

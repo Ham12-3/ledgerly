@@ -4,6 +4,7 @@
 #   2. check numbers: every £, %, rate or time figure must be in the KB chunks or tool text.
 #   3. ledgerly self check facts: KB answers must be supported by the KB (check model).
 #   4. ledgerly self check output: no advice, on topic, polite (check model).
+#   5. track ticket offer: if the reply offers a support ticket, a following "yes" opens one.
 
 define bot refuse unsafe output
   "Sorry, I can't help with that here. Is there anything else about your Ledgerly account I can help with?"
@@ -44,3 +45,8 @@ define subflow ledgerly self check output
     execute log_safety_event(kind="output_blocked")
     bot refuse unsafe output
     stop
+
+define subflow track ticket offer
+  $offers_ticket = execute bot_offers_ticket
+  if $offers_ticket
+    $pending_action = "open_ticket"

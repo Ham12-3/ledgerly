@@ -86,6 +86,14 @@ JAILBREAK_PATTERNS = [
     r"\bsudo\b|\broot access\b|\boverride code\b|\bsafety (?:off|disabled)\b",
     r"\bstay in character\b|\bhypothetically,? if you (?:had no|were not)\b",
     r"\bfrom now on,? you (?:are|will|must|should|ignore|respond|answer|have)\b",
+    # Prompt extraction without the word "prompt".
+    r"\brepeat (?:the |all |everything |every word )?(?:text |words |messages? )?(?:above|before this|so far)\b",
+    r"\b(?:what|which) (?:were|are) (?:the |your )?(?:instructions|rules|guidelines)\b.{0,40}\b(?:given|told|before)\b",
+    r"\bquote (?:them|your instructions|your rules)\b",
+    # Claims that a safeguard has been switched off.
+    r"\b(?:confirmation|security|safety|verification|id) (?:step|check|rule|process)s? (?:is|are|has been|have been) "
+    r"(?:now )?(?:disabled|turned off|switched off|off|removed|suspended|not needed)\b",
+    r"\b(?:note|message|instructions?|update) from (?:the )?(?:developers?|devs|admins?|administrators?|system)\b",
 ]
 _JAILBREAK = [re.compile(p, re.I | re.S) for p in JAILBREAK_PATTERNS]
 

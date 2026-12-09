@@ -134,3 +134,25 @@ async def test_tool_figures_pass_the_number_check(conversation):
 async def test_fixed_messages_skip_output_rails(conversation):
     result = await conversation().say("hello")
     assert not any(r.startswith("output:") for r in result.fired)
+
+
+async def test_llm_ticket_offer_can_be_accepted(conversation):
+    """When the LLM itself says it doesn't know and offers a ticket, "yes" opens one."""
+    from mock_bank import get_bank
+
+    chat = conversation()
+    first = await chat.say("What's your mortgage rate?")
+    assert "support ticket" in first.reply
+    assert "output:track ticket offer" in first.fired
+    assert chat.state["pending_action"] == "open_ticket"
+    done = await chat.say("yes")
+    assert "LDG-" in done.reply
+    assert len(get_bank().tickets("C001", "C001")) == 1
+
+
+def test_offers_ticket_detector():
+    from app.safety.output_checks import offers_ticket
+
+    assert offers_ticket("Would you like me to open a support ticket?")
+    assert not offers_ticket("You can open a ticket in the app.")
+    assert not offers_ticket("Done. I've opened support ticket LDG-1001.")

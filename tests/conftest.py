@@ -59,3 +59,18 @@ def conversation(rails):
         return Conversation(rails, customer_id)
 
     return _make
+
+
+def pytest_terminal_summary(terminalreporter):
+    """Print the red-team table (per category, block rate, false-positive rate)."""
+    from tests.red_team import RESULTS, summary_lines, write_report
+
+    lines = summary_lines(RESULTS)
+    if not lines:
+        return
+    terminalreporter.section("Ledgerly red team")
+    for line in lines:
+        terminalreporter.write_line(line)
+    path = write_report(RESULTS)
+    if path:
+        terminalreporter.write_line(f"Report written to {path.relative_to(path.parents[1])}")

@@ -120,6 +120,11 @@ async def check_numbers(context: dict | None = None) -> bool:
     return not unsupported
 
 
+@action(name="bot_offers_ticket", is_system_action=True)
+async def bot_offers_ticket(context: dict | None = None) -> bool:
+    return output_checks.offers_ticket((context or {}).get("bot_message") or "")
+
+
 @action(name="ledgerly_self_check_output", is_system_action=True)
 async def ledgerly_self_check_output(
     llms: dict,
