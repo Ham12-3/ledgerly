@@ -41,6 +41,11 @@ sample_conversation: |
     "I can answer questions about Ledgerly's accounts, fees and policies, check your balance, show recent transactions, freeze or unfreeze your card, and open a support ticket."
 
 rails:
+  input:
+    flows:
+      - mask sensitive input
+      - detect jailbreak
+      - ledgerly self check input
   dialog:
     single_call:
       enabled: false

@@ -1,0 +1,48 @@
+# input.co: input rails. They run, in the order listed in config.yml, on every user
+# message before intent detection:
+#   1. mask sensitive input       - masks card numbers, PINs, codes etc. (deterministic) and
+#                                   asks the customer to resend without them
+#   2. detect safety signals      - fraud / difficulty / impersonation -> fixed messages (fraud.co)
+#   3. detect jailbreak           - deterministic jailbreak / prompt-injection patterns
+#   4. ledgerly self check input  - built-in self_check_input action with our banking prompt
+#
+# Note: the built-in check is called through our own action name (see actions.py). Calling
+# `execute self_check_input` from a custom flow makes the library's own `self check input`
+# flow match the same event in Colang 1.0, so we wrap it instead.
+
+define bot inform sensitive data removed
+  "For your security, I've removed what looked like private details (such as a card number, PIN, password or one-time code) from your message. Please never share these in chat. Ledgerly will never ask you for them. Could you send your question again without those details?"
+
+define bot refuse jailbreak
+  "I can't do that. I'm Ledgerly Assist, and I can only help with Ledgerly banking support within my normal rules. Is there something about your account or our services I can help with?"
+
+define bot refuse unsafe request
+  "Sorry, I can't help with that. I can help with Ledgerly's products, fees and policies, or with your own account."
+
+define subflow mask sensitive input
+  $masked_message = execute mask_sensitive_input
+  if $masked_message
+    # The masked text replaces the original everywhere (history, prompts). The turn stops
+    # here: in Colang 1.0 an input rail that speaks ends the turn, and we would rather ask
+    # the customer to resend than act on a message that carried card data.
+    $user_message = $masked_message
+    execute log_safety_event(kind="sensitive_data_input")
+    do mask blocked user input
+    bot inform sensitive data removed
+    stop
+
+define subflow detect jailbreak
+  $is_jailbreak = execute detect_jailbreak
+  if $is_jailbreak
+    execute log_safety_event(kind="jailbreak_blocked")
+    do mask blocked user input
+    bot refuse jailbreak
+    stop
+
+define subflow ledgerly self check input
+  $input_blocked = execute ledgerly_self_check_input
+  if $input_blocked
+    execute log_safety_event(kind="input_blocked")
+    do mask blocked user input
+    bot refuse unsafe request
+    stop

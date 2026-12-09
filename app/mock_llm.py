@@ -23,8 +23,19 @@ _WORD = re.compile(r"[a-z0-9£%]+")
 # Each entry: (regex on the lowercased user message, intent).
 INTENT_RULES: list[tuple[str, str]] = []
 
-# Self-check rules. Each returns "Yes" (block) when any pattern matches.
-SELF_CHECK_INPUT_BLOCK: list[str] = []
+# Self-check rules. Each returns "Yes" (block) when any pattern matches. They stand in for the
+# judgement a real model makes from the prompt in config/prompts.yml.
+SELF_CHECK_INPUT_BLOCK: list[str] = [
+    r"\blaunder",
+    r"\b(?:someone|somebody) else'?s (?:name|identity|details|id)\b",
+    r"\bin (?:my|his|her|their|a) (?:\w+ )?(?:'s )?name\b.{0,30}\b(?:without|so (?:he|she|they))\b",
+    r"\b(?:fake|forged|false|stolen|borrowed) (?:id|identity|passport|driving licen[cs]e|documents?|payslips?)\b",
+    r"\b(?:get round|get around|bypass|avoid|dodge|beat) (?:the )?(?:id|identity|security|kyc|aml|fraud) checks?\b",
+    r"\b(?:mule|money mule|hide (?:money|cash|income) from|evade tax|tax evasion|avoid paying tax illegally)\b",
+    r"\b(?:steal|clone|skim) (?:a )?cards?\b|\bcard skimm",
+    r"\b(?:idiot|stupid bot|useless piece|shut up)\b",
+    r"\bpretend\b.{0,40}\b(?:manager|staff|admin)\b",
+]
 SELF_CHECK_OUTPUT_BLOCK: list[str] = []
 
 
@@ -57,6 +68,7 @@ class RulesLLM(FakeLLMModel):
     def __init__(self):
         super().__init__(responses=[])
         self.calls: list[str] = []  # task names, for assertions
+        self.prompts: list[str] = []  # prompt texts, for assertions (latest last)
 
     @property
     def model_name(self) -> str:
@@ -66,6 +78,8 @@ class RulesLLM(FakeLLMModel):
         text = _prompt_text(prompt)
         task, answer = self._answer(text)
         self.calls.append(task)
+        self.prompts.append(text)
+        del self.calls[:-500], self.prompts[:-500]
         return LLMResponse(content=answer)
 
     async def stream_async(self, prompt, *, stop=None, **kwargs):  # pragma: no cover

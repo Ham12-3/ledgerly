@@ -7,6 +7,10 @@ import os
 import pytest
 
 os.environ.setdefault("LEDGERLY_FULL_RAILS", "0")
+# Keep test runs out of the real safety log.
+os.environ.setdefault(
+    "LEDGERLY_SAFETY_LOG", os.path.join(os.path.dirname(__file__), "..", ".cache", "test_safety_events.jsonl")
+)
 
 from app.mock_llm import RulesLLM  # noqa: E402
 from app.rails import build_rails, run_turn  # noqa: E402
