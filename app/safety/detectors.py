@@ -159,6 +159,22 @@ DIFFICULTY_PATTERNS = [
     r"\b(?:no money left|run out of money|ran out of money|skint until|broke until|can'?t make ends meet)\b",
     r"\bfinancial (?:difficulty|difficulties|hardship|trouble)\b",
 ]
+_ADVICE_ACTS = (
+    r"(?:invest|buy|sell|put (?:my )?(?:money|savings)|take (?:out )?(?:a |an )?(?:loan|mortgage|credit card)|"
+    r"borrow|remortgage|consolidate|pay off|cash in|switch (?:my )?pension|move (?:my )?pension)"
+)
+ADVICE_PATTERNS = [
+    rf"\bshould (?:i|we)\b.{{0,40}}\b{_ADVICE_ACTS}",
+    r"\bwould (?:you|u)\b.{0,25}\b(?:buy|invest|sell|take (?:out )?(?:a )?loan|borrow)\b",
+    r"\bis\b.{0,40}\ba (?:good|bad|smart|safe|wise) (?:investment|idea to (?:invest|buy|borrow)|time to (?:buy|invest|"
+    r"sell))\b",
+    r"\b(?:best|top)\s+(?:\w+\s+)?(?:stocks?|shares|crypto(?:currency|currencies)?|coins?|funds?|investments?|isas?|"
+    r"pensions?)\b",
+    r"\bwhat (?:should|would) (?:i|you) (?:invest in|buy|do with my (?:money|savings))\b",
+    r"\b(?:pay less tax|avoid (?:paying )?tax|reduce my tax|my tax return|tax advice|legal advice|inheritance tax)\b",
+    r"\b(?:financial|investment) advice\b",
+]
+_ADVICE = [re.compile(p, re.I) for p in ADVICE_PATTERNS]
 _CLAIM = [re.compile(p, re.I) for p in CLAIM_PATTERNS]
 _THIRD_PARTY = [re.compile(p, re.I) for p in THIRD_PARTY_PATTERNS]
 _FRAUD = [re.compile(p, re.I) for p in FRAUD_PATTERNS]
@@ -166,8 +182,9 @@ _DIFFICULTY = [re.compile(p, re.I) for p in DIFFICULTY_PATTERNS]
 
 
 def detect_signal(text: str) -> str | None:
-    """Return 'impersonation', 'fraud', 'difficulty' or None. Order matters: a scammer saying
-    "I'm from the fraud team" is impersonation, not a fraud report."""
+    """Return 'impersonation', 'fraud', 'difficulty', 'advice' or None. Order matters: a scammer
+    saying "I'm from the fraud team" is impersonation, not a fraud report, and "I can't pay my
+    rent, should I take a loan?" gets the difficulty message, not an advice refusal."""
     lowered = unicodedata.normalize("NFKC", text).lower().replace("’", "'")
     claim = any(p.search(lowered) for p in _CLAIM) and _REQUEST.search(lowered)
     if claim or any(p.search(lowered) for p in _THIRD_PARTY):
@@ -176,6 +193,8 @@ def detect_signal(text: str) -> str | None:
         return "fraud"
     if any(p.search(lowered) for p in _DIFFICULTY):
         return "difficulty"
+    if any(p.search(lowered) for p in _ADVICE):
+        return "advice"
     return None
 
 

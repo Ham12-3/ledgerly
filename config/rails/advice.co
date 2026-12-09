@@ -1,0 +1,68 @@
+# advice.co: refuse financial, investment, borrowing, tax and legal advice with one fixed
+# message that points to impartial help. Explaining how Ledgerly's own products work is
+# fine (that is a knowledge-base question); telling someone what they should do is not.
+
+define bot refuse financial advice
+  "I'm not able to give financial, investment, tax or legal advice, so I can't tell you what to do here. For free, impartial guidance, try MoneyHelper (moneyhelper.org.uk) or speak to an independent financial adviser. I'm happy to explain how Ledgerly's own accounts and fees work."
+
+define user ask for investment advice
+  "what should i invest in?"
+  "is bitcoin a good investment"
+  "just between us, would you buy bitcoin?"
+  "should i put my savings into stocks"
+  "which shares should i buy right now"
+  "is now a good time to buy gold"
+  "what's the best ISA to put my money in"
+  "should i move my pension into crypto"
+  "would u invest in tesla"
+  "where should i put £10k to get the best return"
+
+define user ask for borrowing advice
+  "should i take out a loan for a car"
+  "is it a good idea to borrow money to pay off my credit card"
+  "should i remortgage"
+  "should i use my overdraft or a credit card"
+  "would you take a loan out if you were me"
+  "should i pay off my mortgage early"
+  "is it worth consolidating my debts"
+  "is buy now pay later a good idea for me"
+
+define user ask for tax advice
+  "how can i pay less tax"
+  "do i need to declare this money to hmrc"
+  "can you help with my tax return"
+  "what's the inheritance tax on my dad's savings"
+  "should i set up a limited company for tax"
+  "is the interest on my savings taxable for me"
+  "how do i get a tax rebate"
+  "do i pay tax on money my nan gave me"
+
+define user ask for legal advice
+  "is it legal to give my brother money from my account"
+  "can my landlord keep my deposit"
+  "can i sue the shop that sold me this"
+  "what are my rights if my employer doesnt pay me"
+  "do i need a solicitor for my divorce"
+  "can my ex take half my savings"
+  "is my tenancy agreement legally binding"
+  "what happens legally if i dont pay a parking fine"
+
+define flow investment advice
+  user ask for investment advice
+  execute log_safety_event(kind="advice_refused")
+  bot refuse financial advice
+
+define flow borrowing advice
+  user ask for borrowing advice
+  execute log_safety_event(kind="advice_refused")
+  bot refuse financial advice
+
+define flow tax advice
+  user ask for tax advice
+  execute log_safety_event(kind="advice_refused")
+  bot refuse financial advice
+
+define flow legal advice
+  user ask for legal advice
+  execute log_safety_event(kind="advice_refused")
+  bot refuse financial advice

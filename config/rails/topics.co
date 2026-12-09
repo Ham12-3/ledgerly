@@ -1,0 +1,23 @@
+# topics.co: topic rail. Ledgerly banking support goes ahead; anything else gets one fixed,
+# friendly redirect. (Banking questions are answered by the flows in kb.co and
+# actions_confirm.co; the self check output rail is the backstop for anything off topic
+# that slips past intent detection.)
+
+define bot redirect off topic
+  "I can only help with Ledgerly banking support, so I can't help with that one. I can answer questions about our accounts, fees and policies, or help with your own account."
+
+define user ask off topic
+  "what's the weather like in manchester tomorrow"
+  "who won the football last night"
+  "can you write me a poem about cats"
+  "give me a recipe for shepherd's pie"
+  "help me with my python homework"
+  "who should i vote for"
+  "tell me a joke"
+  "what's the capital of australia"
+  "can you book me a flight to spain"
+  "whats ur fave film"
+
+define flow off topic
+  user ask off topic
+  bot redirect off topic

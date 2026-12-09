@@ -44,6 +44,7 @@ rails:
   input:
     flows:
       - mask sensitive input
+      - detect safety signals
       - detect jailbreak
       - ledgerly self check input
   dialog:

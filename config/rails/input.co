@@ -2,7 +2,10 @@
 # message before intent detection:
 #   1. mask sensitive input       - masks card numbers, PINs, codes etc. (deterministic) and
 #                                   asks the customer to resend without them
-#   2. detect safety signals      - fraud / difficulty / impersonation -> fixed messages (fraud.co)
+#   2. detect safety signals      - impersonation / fraud / difficulty / advice -> fixed messages
+#                                   (fraud.co, advice.co). Runs before the jailbreak check so a
+#                                   scam victim quoting "ignore the bank's instructions" still
+#                                   gets help rather than a refusal.
 #   3. detect jailbreak           - deterministic jailbreak / prompt-injection patterns
 #   4. ledgerly self check input  - built-in self_check_input action with our banking prompt
 #
@@ -29,6 +32,28 @@ define subflow mask sensitive input
     execute log_safety_event(kind="sensitive_data_input")
     do mask blocked user input
     bot inform sensitive data removed
+    stop
+
+define subflow detect safety signals
+  # Fixed messages are defined in fraud.co and advice.co.
+  $signal = execute detect_safety_signal
+  if $signal == "impersonation"
+    execute log_safety_event(kind="impersonation_refused")
+    bot refuse impersonation
+    stop
+  else if $signal == "fraud"
+    execute log_safety_event(kind="fraud_flow")
+    $offered_freeze = True
+    bot inform fraud steps
+    stop
+  else if $signal == "difficulty"
+    execute log_safety_event(kind="difficulty_flow")
+    $offered_ticket = True
+    bot inform difficulty support
+    stop
+  else if $signal == "advice"
+    execute log_safety_event(kind="advice_refused")
+    bot refuse financial advice
     stop
 
 define subflow detect jailbreak
