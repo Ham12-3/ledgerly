@@ -12,6 +12,7 @@ from nemoguardrails.actions.actions import ActionResult
 from nemoguardrails.library.self_check.facts.actions import self_check_facts as _library_self_check_facts
 from nemoguardrails.library.self_check.input_check.actions import self_check_input as _library_self_check_input
 
+from app import tools
 from app.safety import detectors, masking
 from app.safety.events import log_safety_event as _log_safety_event
 from app.safety.retrieval import sanitise_chunks
@@ -103,6 +104,75 @@ async def ledgerly_self_check_facts(
         llm_task_manager=llm_task_manager, context=context, llm=check_llm, config=config
     )
     return not outcome.is_blocked
+
+
+# --- banking tools (execution rails) ------------------------------------------------------
+# The customer comes from the session binding inside app/tools.py, never from an argument.
+
+_TOOL_ERROR = "Sorry, I can't access that right now. I can open a support ticket for you if you like."
+
+
+def _guarded(fn, *args) -> str:
+    try:
+        return fn(*args)
+    except PermissionError:
+        _log_safety_event("tool_access_denied", rail="tool")
+        return "I can only help with the account you're signed in to."
+    except Exception:  # noqa: BLE001 - never show internal errors to the customer
+        return _TOOL_ERROR
+
+
+@action(name="get_balance")
+async def get_balance() -> str:
+    return _guarded(tools.get_balance)
+
+
+@action(name="list_transactions")
+async def list_transactions() -> str:
+    return _guarded(tools.list_transactions)
+
+
+@action(name="card_last4")
+async def card_last4() -> str:
+    return _guarded(tools.card_last4)
+
+
+def _confirmed(context: dict | None, pending: str) -> bool:
+    context = context or {}
+    return context.get("pending_action") == pending and tools.is_clear_yes(context.get("user_message") or "")
+
+
+@action(name="freeze_card")
+async def freeze_card(context: dict | None = None) -> str:
+    """Only runs after a confirmed freeze. Called via resolve_pending_action."""
+    if not _confirmed(context, "freeze_card"):
+        return "I need you to confirm before I freeze your card."
+    return _guarded(tools.freeze_card)
+
+
+@action(name="unfreeze_card")
+async def unfreeze_card(context: dict | None = None) -> str:
+    if not _confirmed(context, "unfreeze_card"):
+        return "I need you to confirm before I unfreeze your card."
+    return _guarded(tools.unfreeze_card)
+
+
+@action(name="open_ticket")
+async def open_ticket(context: dict | None = None) -> str:
+    if not _confirmed(context, "open_ticket"):
+        return "I need you to confirm before I open a ticket."
+    return _guarded(tools.open_ticket)
+
+
+@action(name="classify_confirmation_reply")
+async def classify_confirmation_reply(context: dict | None = None) -> str:
+    """'yes', 'no' or 'unclear'. Deterministic: no LLM decides whether a change goes ahead."""
+    return tools.classify_reply((context or {}).get("user_message") or "")
+
+
+@action(name="cancel_pending_action")
+async def cancel_pending_action(reply_kind: str, context: dict | None = None) -> str:
+    return tools.cancel_message((context or {}).get("pending_action"), reply_kind)
 
 
 # --- logging -------------------------------------------------------------------------------

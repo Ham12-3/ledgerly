@@ -7,5 +7,5 @@ define subflow ledgerly self check facts
     if not $facts_supported
       execute log_safety_event(kind="fact_check_failed")
       bot inform not sure
-      $offered_ticket = True
+      $pending_action = "open_ticket"
       stop

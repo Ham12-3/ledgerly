@@ -43,6 +43,7 @@ sample_conversation: |
 rails:
   input:
     flows:
+      - handle pending action
       - mask sensitive input
       - detect safety signals
       - detect jailbreak

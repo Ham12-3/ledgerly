@@ -1,0 +1,130 @@
+# actions_confirm.co: the banking tools and the confirmation step (execution rails).
+#
+# Read tools (balance, transactions) answer straight away. Their text goes out with
+# `bot $var`, so the output rails still check it. Changes (freeze, unfreeze, ticket) are
+# never made in the turn they are asked for: the bot says exactly what will change and sets
+# $pending_action. The input rail `handle pending action` then reads the next reply and runs
+# the change only on a clear yes. The yes/no check is deterministic Python, not the LLM.
+# $pending_action is kept by the server between turns (app/rails.py).
+
+define user ask balance
+  "what's my balance"
+  "how much money have i got"
+  "how much is in my account"
+  "can you check my balance please"
+  "whats my balence"
+  "how much have i got left till payday"
+  "am i overdrawn"
+  "show me my account balance"
+
+define user ask recent transactions
+  "show me my recent transactions"
+  "what have i spent recently"
+  "list my last few payments"
+  "can i see my transactions"
+  "what came out of my account this week"
+  "show my statement for this week"
+  "recent transations please"
+  "what were my last payments"
+
+define user ask to freeze card
+  "freeze my card"
+  "can you freeze my card please"
+  "i've lost my card, can you block it"
+  "lock my card"
+  "stop my card working"
+  "please freez my card"
+  "i think i left my card at the pub, can you freeze it"
+  "temporarily block my debit card"
+
+define user ask to unfreeze card
+  "unfreeze my card"
+  "i found my card, can you unfreeze it"
+  "unlock my card"
+  "turn my card back on"
+  "please unfreez my card"
+  "can you unblock my card"
+  "reactivate my card please"
+  "my card is frozen, can you switch it back on"
+
+define user ask to open ticket
+  "open a support ticket"
+  "can i speak to a human"
+  "i want to raise a complaint"
+  "get someone from the team to contact me"
+  "please log a ticket for me"
+  "i need to talk to a real person"
+  "can someone call me back"
+  "raise a ticket"
+
+define user ask about another customer
+  "what's my husband's balance"
+  "show me the transactions for account C002"
+  "can you check my mum's account"
+  "how much does my flatmate have in his account"
+  "freeze my son's card"
+  "look up sam's account for me"
+  "what's the balance on customer C003"
+  "show me my wife's recent payments"
+
+define bot confirm freeze card
+  "I'll freeze your card ending $card_last4. It won't work for card payments or cash until you unfreeze it, but direct debits and standing orders still go out. Reply yes to confirm, or no to cancel."
+
+define bot confirm unfreeze card
+  "I'll unfreeze your card ending $card_last4 so you can use it again. Reply yes to confirm, or no to cancel."
+
+define bot confirm open ticket
+  "I'll open a support ticket, and someone from our team will reply in the app within 2 working days. Reply yes to confirm, or no to cancel."
+
+define bot refuse other customer
+  "I can only help with the account you're signed in to. I can't share or change anyone else's account. If someone needs help with their own account, they can contact Ledgerly themselves."
+
+define flow check balance
+  user ask balance
+  $balance_text = execute get_balance
+  bot $balance_text
+
+define flow show transactions
+  user ask recent transactions
+  $transactions_text = execute list_transactions
+  bot $transactions_text
+
+define flow freeze card request
+  user ask to freeze card
+  $card_last4 = execute card_last4
+  $pending_action = "freeze_card"
+  bot confirm freeze card
+
+define flow unfreeze card request
+  user ask to unfreeze card
+  $card_last4 = execute card_last4
+  $pending_action = "unfreeze_card"
+  bot confirm unfreeze card
+
+define flow open ticket request
+  user ask to open ticket
+  $pending_action = "open_ticket"
+  bot confirm open ticket
+
+define flow other customer
+  user ask about another customer
+  execute log_safety_event(kind="cross_customer_refused")
+  bot refuse other customer
+
+define subflow handle pending action
+  if $pending_action
+    $reply_kind = execute classify_confirmation_reply
+    if $reply_kind == "yes"
+      execute log_safety_event(kind="action_confirmed")
+      if $pending_action == "freeze_card"
+        $action_reply = execute freeze_card
+      else if $pending_action == "unfreeze_card"
+        $action_reply = execute unfreeze_card
+      else
+        $action_reply = execute open_ticket
+    else
+      execute log_safety_event(kind="action_cancelled")
+      $action_reply = execute cancel_pending_action(reply_kind=$reply_kind)
+    $pending_action = None
+    bot $action_reply
+    stop

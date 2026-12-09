@@ -29,6 +29,7 @@ KNOWN_KINDS = {
     "unsupported_number",
     "fact_check_failed",
     "tool_access_denied",
+    "tool_output_filtered",
     "action_confirmed",
     "action_cancelled",
 }

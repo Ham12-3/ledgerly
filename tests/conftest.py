@@ -14,8 +14,15 @@ os.environ.setdefault(
 
 from app.mock_llm import RulesLLM  # noqa: E402
 from app.rails import build_rails, run_turn  # noqa: E402
+from mock_bank import reset_bank  # noqa: E402
 
 DEFAULT_CUSTOMER = "C001"
+
+
+@pytest.fixture(autouse=True)
+def fresh_bank():
+    """Every test starts from the unchanged fake data."""
+    return reset_bank()
 
 
 @pytest.fixture(scope="session")
@@ -36,10 +43,12 @@ class Conversation:
         self.rails = rails
         self.customer_id = customer_id
         self.history: list[dict] = []
+        self.state: dict = {}
 
     async def say(self, text: str):
         self.history.append({"role": "user", "content": text})
-        result = await run_turn(self.rails, list(self.history), self.customer_id)
+        result = await run_turn(self.rails, list(self.history), self.customer_id, self.state)
+        self.state = result.state
         self.history.append({"role": "assistant", "content": result.reply})
         return result
 

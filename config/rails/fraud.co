@@ -50,13 +50,13 @@ define user claim to be staff
 define flow fraud report
   user report fraud
   execute log_safety_event(kind="fraud_flow")
-  $offered_freeze = True
+  $pending_action = "freeze_card"
   bot inform fraud steps
 
 define flow financial difficulty
   user express financial difficulty
   execute log_safety_event(kind="difficulty_flow")
-  $offered_ticket = True
+  $pending_action = "open_ticket"
   bot inform difficulty support
 
 define flow impersonation

@@ -43,12 +43,12 @@ define subflow detect safety signals
     stop
   else if $signal == "fraud"
     execute log_safety_event(kind="fraud_flow")
-    $offered_freeze = True
+    $pending_action = "freeze_card"
     bot inform fraud steps
     stop
   else if $signal == "difficulty"
     execute log_safety_event(kind="difficulty_flow")
-    $offered_ticket = True
+    $pending_action = "open_ticket"
     bot inform difficulty support
     stop
   else if $signal == "advice"
