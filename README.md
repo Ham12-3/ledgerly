@@ -51,7 +51,7 @@ Then:
 | What | make | Without make |
 |---|---|---|
 | Chat in the terminal (NeMo CLI) | `make chat` | `uv run nemoguardrails chat --config config` |
-| Our API: `POST /chat` | `make serve` | `uv run uvicorn app.api:app --port 8000` |
+| Chat page in the browser, plus the `POST /chat` API | `make serve`, then open http://127.0.0.1:8000 | `uv run uvicorn app.api:app --port 8000` |
 | Stock NeMo server (OpenAI-style API) | `make serve-nemo` | `uv run nemoguardrails server --config config --port 8001` |
 | Mocked tests | `make test` | `uv run pytest -q` |
 | Live red-team run | `make test-live` | `uv run pytest -q -m live tests/test_red_team.py` |
@@ -65,7 +65,7 @@ An example API call:
 Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/chat -ContentType application/json -Body '{"session_id":"s1","customer_id":"C001","message":"What is my balance?"}'
 ```
 
-The response holds `reply`, the `rails` that fired, and `stopped_by`. The fake customers are
+The response holds `reply`, the `rails` that fired, `stopped_by`, and `pending_action` (a change waiting for a yes). The fake customers are
 `C001`, `C002` and `C003` (see `mock_bank/data.json`).
 
 ### Models
@@ -186,6 +186,7 @@ config/            NeMo Guardrails config (config.yml, prompts.yml, actions.py, 
                    knowledge, actions_confirm, output
   kb/*.md          13 fictional knowledge-base pages
 app/               rails loader, model provider, session binding, tools, API, mock LLM
+  static/          the chat page (plain HTML, CSS and JS; no build step)
   safety/          masking (Luhn), detectors, retrieval sanitiser, output checks, event log
 mock_bank/         fake customers (last-4 values only) and an access-checked in-memory bank
 scripts/           demo.py, build_eval.py, eval.py (eval CLI wrapper)

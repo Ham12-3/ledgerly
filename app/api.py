@@ -12,9 +12,13 @@ card number, PIN or code is kept or replayed to the LLM.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.rails import build_rails, run_turn
@@ -22,6 +26,17 @@ from app.safety.masking import mask_sensitive
 from mock_bank import get_bank
 
 MAX_HISTORY_MESSAGES = 20
+STATIC_DIR = Path(__file__).parent / "static"
+
+# The chat page loads only its own script and styles, and talks only to this server.
+PAGE_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+}
 
 
 class ChatRequest(BaseModel):
@@ -34,6 +49,9 @@ class ChatResponse(BaseModel):
     reply: str
     rails: list[str]
     stopped_by: str | None
+    pending_action: str | None = Field(
+        default=None, description="A change waiting for the customer's yes: freeze_card, unfreeze_card or open_ticket."
+    )
 
 
 @dataclass
@@ -46,7 +64,6 @@ class Session:
 
 def create_app(rails=None) -> FastAPI:
     """Pass `rails` (e.g. built with the mock LLM) in tests; otherwise built on first use."""
-    api = FastAPI(title="Ledgerly Assist", description="Fictional bank support bot (NeMo Guardrails demo).")
     sessions: dict[str, Session] = {}
     holder = {"rails": rails}
 
@@ -55,9 +72,33 @@ def create_app(rails=None) -> FastAPI:
             holder["rails"] = build_rails()
         return holder["rails"]
 
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Build the rails (models, KB index) when the server starts, not on the first message,
+        # which would otherwise take long enough for a browser to give up on it.
+        get_rails()
+        yield
+
+    api = FastAPI(
+        title="Ledgerly Assist",
+        description="Fictional bank support bot (NeMo Guardrails demo).",
+        lifespan=lifespan,
+    )
+
+    api.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+    @api.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+    async def chat_page() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html", headers=PAGE_HEADERS)
+
     @api.get("/health")
     async def health() -> dict:
         return {"status": "ok"}
+
+    @api.get("/demo/customers")
+    async def demo_customers() -> list[dict]:
+        """Stand-in for a login screen: the fake customers' IDs and first names only."""
+        return get_bank().demo_logins()
 
     @api.post("/chat", response_model=ChatResponse)
     async def chat(request: ChatRequest) -> ChatResponse:
@@ -76,7 +117,12 @@ def create_app(rails=None) -> FastAPI:
                 {"role": "user", "content": mask_sensitive(request.message).text},
                 {"role": "assistant", "content": result.reply},
             ][-MAX_HISTORY_MESSAGES:]
-        return ChatResponse(reply=result.reply, rails=result.fired, stopped_by=result.stopped_by)
+        return ChatResponse(
+            reply=result.reply,
+            rails=result.fired,
+            stopped_by=result.stopped_by,
+            pending_action=(result.state or {}).get("pending_action"),
+        )
 
     return api
 

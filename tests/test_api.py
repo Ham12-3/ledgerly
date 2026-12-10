@@ -68,3 +68,53 @@ def test_history_is_stored_masked(client, mock_llm):
     chat(client, "my card number is 4539 1488 0343 6467", session="s5")
     chat(client, "hello", session="s5")
     assert all("4539 1488 0343 6467" not in p for p in mock_llm.prompts[-5:])
+
+
+def test_chat_page_is_served_with_a_strict_csp(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "text/html" in page.headers["content-type"]
+    assert "Ledgerly is a fictional bank" in page.text
+    csp = page.headers["content-security-policy"]
+    assert "script-src 'self'" in csp and "connect-src 'self'" in csp and "frame-ancestors 'none'" in csp
+    for asset in ("/static/app.js", "/static/styles.css"):
+        assert client.get(asset).status_code == 200
+
+
+def test_chat_page_never_puts_bot_text_into_html():
+    """Replies are rendered with textContent only; innerHTML is used once, for fixed markup."""
+    from pathlib import Path
+
+    js = (Path(__file__).parents[1] / "app" / "static" / "app.js").read_text(encoding="utf-8")
+    uses = [line.strip() for line in js.splitlines() if "innerHTML =" in line]
+    assert uses == ["dots.innerHTML = '<div class=\"bubble typing\"><span></span><span></span><span></span></div>';"]
+
+
+def test_demo_customers_lists_only_ids_and_first_names(client):
+    customers = client.get("/demo/customers").json()
+    assert [c["customer_id"] for c in customers] == ["C001", "C002", "C003"]
+    assert all(set(c) == {"customer_id", "first_name"} for c in customers)
+
+
+def test_chat_reports_the_action_waiting_for_yes(client):
+    asked = chat(client, "freeze my card", session="pending").json()
+    assert asked["pending_action"] == "freeze_card"
+    done = chat(client, "yes", session="pending").json()
+    assert done["pending_action"] is None
+    assert "frozen" in done["reply"]
+
+
+def test_rails_are_built_at_startup_and_head_works():
+    from app.api import create_app
+
+    built = []
+    import app.api as api_module
+
+    original = api_module.build_rails
+    api_module.build_rails = lambda: built.append(1) or object()
+    try:
+        with TestClient(create_app()) as c:
+            assert built == [1]  # built when the server started, before any message
+            assert c.head("/").status_code == 200
+    finally:
+        api_module.build_rails = original

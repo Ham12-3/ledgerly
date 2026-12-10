@@ -54,6 +54,10 @@ class MockBank:
     def has_customer(self, customer_id: str) -> bool:
         return customer_id in self._customers
 
+    def demo_logins(self) -> list[dict]:
+        """ID and first name only, for the demo page's "signed in as" picker. No account data."""
+        return [{"customer_id": cid, "first_name": c["first_name"]} for cid, c in self._customers.items()]
+
     # -- read -----------------------------------------------------------------------------
 
     def get_balance(self, session_customer: str, customer_id: str) -> Balance:
