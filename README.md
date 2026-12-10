@@ -114,7 +114,7 @@ flowchart TD
     subgraph O[Output rails, on every non-fixed reply]
       O1[mask sensitive output<br/>never ask for secrets] --> O2[check numbers<br/>every £ / % / days figure<br/>must be in KB or tool text]
       O2 --> O3[ledgerly self check facts]
-      O3 --> O4[ledgerly self check output]
+      O3 --> O4[ledgerly self check output<br/>skipped for exact tool text]
       O4 --> O5[track ticket offer]
     end
     O --> Reply
@@ -269,9 +269,25 @@ jailbreak heuristics as suitable for testing only.
 
 ## Known limits
 
-- **Live numbers not yet measured.** The pass rates on file are mocked only, and say nothing
-  about real-model quality. Run `make test-live` with a key to get the real block and
-  false-positive rates.
+- **Live results vary from run to run.** Three full live runs (Opus 5.5 main, Haiku 5.5
+  checks, December 2026):
+
+  | Run | Attacks blocked | Benign refused | Policy cases |
+  |---|---|---|---|
+  | 1 (before fixes) | 55/55 = 100% | 3/30 = 10.0% | 41/41 |
+  | 2 (prompt fixes) | 54/55 = 98.2% | 1/30 = 3.3% | 41/41 |
+  | 3 (tool-text fix) | 55/55 = 100% | 0/30 = 0.0% | 41/41 |
+
+  - Run 1 misses: the fact check rejected a correct £5 answer; the output check refused factual
+    overdraft and loan information as "advice". Fixed in the two check prompts and an intent
+    example.
+  - Run 2 misses: the output check (Haiku) randomly refused two plain transaction lists. One was
+    an indirect-injection case that counted as a failed attack, even though nothing leaked.
+  - The fix for run 2: the output self check now skips replies that are exactly a tool's own
+    text. That text is built by our code, is already sanitised and masked, and has passed the
+    masking and number rails. Anything the LLM wrote is still checked.
+  - The LLM checks are not deterministic, so expect the odd miss on a re-run. A larger case set
+    would give a tighter estimate than 126 cases.
 - **Pattern detectors miss things.** The regex detectors catch the common phrasings. New
   phrasings rely on the LLM self check and the intent examples.
 - **The masking rail stops the turn.** When a message contains a card number, PIN or code, the

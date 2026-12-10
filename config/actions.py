@@ -134,7 +134,16 @@ async def ledgerly_self_check_output(
     llm=None,
     config=None,
 ) -> bool:
-    """The built-in self check output (prompt in prompts.yml), on the check model. True means block."""
+    """The built-in self check output (prompt in prompts.yml), on the check model. True means block.
+
+    Skipped when the reply is exactly the text a banking tool built (balance, transactions,
+    confirmations). That text comes from our own code, already sanitised and masked, and has
+    passed the masking and number rails; an LLM judge on it only adds random refusals. Any
+    reply the LLM wrote, even partly, is still checked.
+    """
+    context = context or {}
+    if context.get("tool_text") and context.get("bot_message") == context.get("tool_text"):
+        return False
     outcome = await _library_self_check_output(
         llms=llms, llm_task_manager=llm_task_manager, context=context, events=events, llm=llm, config=config
     )

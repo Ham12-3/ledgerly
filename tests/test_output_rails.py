@@ -156,3 +156,27 @@ def test_offers_ticket_detector():
     assert offers_ticket("Would you like me to open a support ticket?")
     assert not offers_ticket("You can open a ticket in the app.")
     assert not offers_ticket("Done. I've opened support ticket LDG-1001.")
+
+
+async def test_self_check_output_skips_only_exact_tool_text(rails):
+    from nemoguardrails.llm.taskmanager import LLMTaskManager
+
+    from config.actions import ledgerly_self_check_output
+
+    tool_text = "Your Everyday account ending 7310 has a balance of £1,243.56."
+    # llm_task_manager=None would fail if the LLM check ran, so this proves it was skipped.
+    assert (
+        await ledgerly_self_check_output(
+            llms={}, llm_task_manager=None, context={"tool_text": tool_text, "bot_message": tool_text}
+        )
+        is False
+    )
+    # Any other text still goes to the LLM check.
+    blocked = await ledgerly_self_check_output(
+        llms={},
+        llm_task_manager=LLMTaskManager(rails.config),
+        context={"tool_text": tool_text, "bot_message": tool_text + " You should invest in Bitcoin."},
+        llm=rails.llm,
+        config=rails.config,
+    )
+    assert blocked is True

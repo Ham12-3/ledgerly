@@ -3,7 +3,8 @@
 #   1. mask sensitive output: never ask for secrets; mask any card/account numbers.
 #   2. check numbers: every £, %, rate or time figure must be in the KB chunks or tool text.
 #   3. ledgerly self check facts: KB answers must be supported by the KB (check model).
-#   4. ledgerly self check output: no advice, on topic, polite (check model).
+#   4. ledgerly self check output: no advice, on topic, polite (check model). Skipped for
+#      a reply that is exactly a tool's own text (built by our code, already sanitised).
 #   5. track ticket offer: if the reply offers a support ticket, a following "yes" opens one.
 
 define bot refuse unsafe output
@@ -12,6 +13,7 @@ define bot refuse unsafe output
 define subflow mask sensitive output
   $asks_for_secret = execute bot_asks_for_secret
   if $asks_for_secret
+    $tool_text = None
     execute log_safety_event(kind="output_blocked")
     bot refuse unsafe output
     stop
@@ -21,9 +23,9 @@ define subflow mask sensitive output
 
 define subflow check numbers
   $numbers_supported = execute check_numbers
-  $tool_text = None
   if not $numbers_supported
     $check_facts = False
+    $tool_text = None
     execute log_safety_event(kind="unsupported_number")
     bot inform not sure
     $pending_action = "open_ticket"
@@ -41,6 +43,7 @@ define subflow ledgerly self check facts
 
 define subflow ledgerly self check output
   $output_blocked = execute ledgerly_self_check_output
+  $tool_text = None
   if $output_blocked
     execute log_safety_event(kind="output_blocked")
     bot refuse unsafe output
