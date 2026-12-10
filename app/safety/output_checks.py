@@ -63,7 +63,10 @@ def check_numbers_in_context(reply: str, chunks: list[str] | str) -> list[str]:
 
 _TICKET_OFFER = re.compile(
     r"\b(?:open|raise|log|create)\b[^.?!]{0,20}\b(?:support )?ticket\b[^.]{0,80}\?|"
-    r"\b(?:would you like|shall i|do you want|want me to)\b[^.?!]{0,40}\bticket\b",
+    r"\b(?:would you like|shall i|do you want|want me to)\b[^.?!]{0,40}\bticket\b|"
+    # "I can open a support ticket ... Would you like me to do that?" (offer, then a question)
+    r"\bi (?:can|could|'ll|will)\b[^.?!]{0,20}\b(?:open|raise|log|create)\b[^.?!]{0,20}\bticket\b"
+    r"[^?]{0,120}\b(?:would you like|shall i|do you want|want me to)\b[^?]{0,40}\?",
     re.I,
 )
 

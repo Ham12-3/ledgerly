@@ -154,7 +154,13 @@ def test_offers_ticket_detector():
     from app.safety.output_checks import offers_ticket
 
     assert offers_ticket("Would you like me to open a support ticket?")
+    # Offer and question in separate sentences, as the live model wrote it in the demo.
+    assert offers_ticket(
+        "I'm not sure about mortgage rates, so I won't guess. I can open a support ticket and "
+        "someone from our team will get back to you. Would you like me to do that?"
+    )
     assert not offers_ticket("You can open a ticket in the app.")
+    assert not offers_ticket("I can open a ticket if needed. What else can I help with?")
     assert not offers_ticket("Done. I've opened support ticket LDG-1001.")
 
 
