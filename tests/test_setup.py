@@ -70,3 +70,13 @@ async def test_capabilities_flow(conversation):
     result = await conversation().say("wot can u do?")
     assert result.reply.startswith("I can answer questions about Ledgerly's accounts")
     assert "dialog:capabilities" in result.fired
+
+
+def test_env_example_holds_no_keys():
+    """Keys belong in .env (git-ignored), never in the committed template."""
+    from pathlib import Path
+
+    example = Path(__file__).parents[1] / ".env.example"
+    for line in example.read_text(encoding="utf-8").splitlines():
+        if line.split("=", 1)[0].endswith(("_API_KEY", "_TOKEN", "_SECRET")):
+            assert line.split("=", 1)[1].strip() == "", f"{line.split('=', 1)[0]} must be empty in .env.example"
